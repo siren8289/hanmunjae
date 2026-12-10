@@ -2,9 +2,9 @@ import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { WorkbookData, Question } from '../types'
 import * as pdfjsLib from 'pdfjs-dist'
+import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 
-// PDF.js worker 설정 (unpkg CDN 사용)
-pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`
+pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl
 
 interface PracticeProps {
   workbooks: WorkbookData[]
@@ -149,7 +149,10 @@ export default function Practice({ workbooks, onUpdate }: PracticeProps) {
     if (!selectedAnswer || !currentQuestion) return
 
     const updated = { ...workbook }
-    const isCorrect = selectedAnswer === currentQuestion.answer
+    const hasAnswerKey = Boolean(currentQuestion.answer)
+    const isCorrect = hasAnswerKey
+      ? selectedAnswer === currentQuestion.answer
+      : undefined
     
     const questionIndex = updated.questions.findIndex(q => q.id === currentQuestion.id)
     if (questionIndex !== -1) {
@@ -162,10 +165,10 @@ export default function Practice({ workbooks, onUpdate }: PracticeProps) {
       // 처음 푼 경우에만 progress 업데이트
       if (!currentQuestion.userAnswer) {
         updated.progress.completed += 1
-        if (isCorrect) {
+        if (isCorrect === true) {
           updated.progress.correct += 1
         }
-      } else if (currentQuestion.correct !== isCorrect) {
+      } else if (hasAnswerKey && currentQuestion.correct !== isCorrect) {
         // 답을 바꿔서 정답이 달라진 경우
         updated.progress.correct += isCorrect ? 1 : -1
       }
@@ -248,16 +251,27 @@ export default function Practice({ workbooks, onUpdate }: PracticeProps) {
           </div>
         )}
 
-        <div className="card mb-4">
-          <h2 className="font-bold text-lg mb-4">문제 {currentQuestion.number}</h2>
-          
-          <div 
-            style={{ 
-              background: '#f9fafb', 
+        {currentQuestion.questionText && (
+          <div className="card mb-4">
+            <h2 className="font-bold text-lg mb-2">문제 {currentQuestion.number}</h2>
+            <p style={{ whiteSpace: 'pre-wrap', fontSize: '1.05rem' }}>
+              {currentQuestion.questionText}
+            </p>
+          </div>
+        )}
+
+        <details className="card mb-4">
+          <summary className="font-bold" style={{ cursor: 'pointer' }}>
+            원본 PDF 페이지 보기
+          </summary>
+          <div
+            style={{
+              background: '#f9fafb',
               borderRadius: 'var(--radius)',
               padding: '0.5rem',
               overflow: 'auto',
-              maxHeight: '70vh'
+              maxHeight: '70vh',
+              marginTop: '1rem',
             }}
           >
             {pdfLoading && (
@@ -289,16 +303,9 @@ export default function Practice({ workbooks, onUpdate }: PracticeProps) {
               }}
             />
           </div>
-        </div>
+        </details>
 
         <div className="card">
-          {currentQuestion.questionText && (
-            <div className="mb-4 p-3" style={{ background: '#f9fafb', borderRadius: 'var(--radius)' }}>
-              <h3 className="font-bold mb-2">📝 문제</h3>
-              <p className="text-sm">{currentQuestion.questionText}</p>
-            </div>
-          )}
-
           <h3 className="font-bold mb-3">답안 선택</h3>
           <div className="grid gap-2">
             {(currentQuestion.options || ['1', '2', '3', '4', '5']).map((option, idx) => {
@@ -330,21 +337,27 @@ export default function Practice({ workbooks, onUpdate }: PracticeProps) {
               className="btn btn-primary w-full mt-4"
               disabled={!selectedAnswer}
             >
-              채점하기
+              {currentQuestion.answer ? '채점하기' : '답안 저장'}
             </button>
           ) : (
             <div className="mt-4">
-              <div 
-                className={`card ${currentQuestion.correct ? 'badge-success' : 'badge-error'}`}
-                style={{ 
-                  padding: '1rem', 
-                  textAlign: 'center',
-                  background: currentQuestion.correct ? '#d1fae5' : '#fee2e2',
-                  color: currentQuestion.correct ? '#065f46' : '#991b1b'
-                }}
-              >
-                {currentQuestion.correct ? '정답입니다! 🎉' : '틀렸습니다 😢'}
-              </div>
+              {currentQuestion.answer ? (
+                <div
+                  className={`card ${currentQuestion.correct ? 'badge-success' : 'badge-error'}`}
+                  style={{
+                    padding: '1rem',
+                    textAlign: 'center',
+                    background: currentQuestion.correct ? '#d1fae5' : '#fee2e2',
+                    color: currentQuestion.correct ? '#065f46' : '#991b1b'
+                  }}
+                >
+                  {currentQuestion.correct ? '정답입니다! 🎉' : '틀렸습니다 😢'}
+                </div>
+              ) : (
+                <div className="card" style={{ padding: '1rem', textAlign: 'center' }}>
+                  답안을 저장했습니다.
+                </div>
+              )}
               
               {isAutoMode ? (
                 // 자동 연속 풀이 모드
