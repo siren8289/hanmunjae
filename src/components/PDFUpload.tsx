@@ -92,7 +92,7 @@ export default function PDFUpload({ onSave }: PDFUploadProps) {
       }
 
       onSave(workbook)
-      navigate(`/edit/${workbook.id}`)
+      navigate(`/workbook/${workbook.id}`)
     } catch (err) {
       setError('문제집 생성 중 오류가 발생했습니다.')
       console.error(err)

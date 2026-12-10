@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { useNavigate, useParams, Link } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { WorkbookData, Question } from '../types'
 
 interface PracticeProps {
@@ -8,10 +8,10 @@ interface PracticeProps {
 }
 
 export default function Practice({ workbooks, onUpdate }: PracticeProps) {
-  const { id } = useParams<{ id: string }>()
+  const { id, questionNumber } = useParams<{ id: string; questionNumber: string }>()
   const navigate = useNavigate()
   const [workbook, setWorkbook] = useState<WorkbookData | null>(null)
-  const [currentIndex, setCurrentIndex] = useState(0)
+  const [currentQuestion, setCurrentQuestion] = useState<Question | null>(null)
   const [selectedAnswer, setSelectedAnswer] = useState<string>('')
   const [showAnswer, setShowAnswer] = useState(false)
   const audioRef = useRef<HTMLAudioElement>(null)
@@ -20,63 +20,61 @@ export default function Practice({ workbooks, onUpdate }: PracticeProps) {
     const found = workbooks.find(w => w.id === id)
     if (found) {
       setWorkbook(found)
-      // 마지막으로 푼 문제 다음부터 시작
-      const nextUnanswered = found.questions.findIndex(q => !q.userAnswer)
-      if (nextUnanswered !== -1) {
-        setCurrentIndex(nextUnanswered)
+      const question = found.questions.find(q => q.number === Number(questionNumber))
+      if (question) {
+        setCurrentQuestion(question)
+        setSelectedAnswer(question.userAnswer || '')
+        setShowAnswer(false)
       }
     }
-  }, [id, workbooks])
+  }, [id, questionNumber, workbooks])
 
-  if (!workbook) {
+  if (!workbook || !currentQuestion) {
     return (
       <div className="container" style={{ paddingTop: '2rem' }}>
         <div className="card text-center">
-          문제집을 찾을 수 없습니다.
+          문제를 찾을 수 없습니다.
         </div>
       </div>
     )
   }
 
-  const currentQuestion = workbook.questions[currentIndex]
+  const currentIndex = workbook.questions.findIndex(q => q.id === currentQuestion.id)
   const hasAudio = workbook.type === 'toeic-lc' && currentQuestion.audioStart !== undefined
 
   const handleSubmit = () => {
-    if (!selectedAnswer) return
+    if (!selectedAnswer || !currentQuestion) return
 
     const updated = { ...workbook }
     const isCorrect = selectedAnswer === currentQuestion.answer
     
-    updated.questions[currentIndex] = {
-      ...currentQuestion,
-      userAnswer: selectedAnswer,
-      correct: isCorrect,
-    }
-
-    // 처음 푼 경우에만 progress 업데이트
-    if (!currentQuestion.userAnswer) {
-      updated.progress.completed += 1
-      if (isCorrect) {
-        updated.progress.correct += 1
+    const questionIndex = updated.questions.findIndex(q => q.id === currentQuestion.id)
+    if (questionIndex !== -1) {
+      updated.questions[questionIndex] = {
+        ...currentQuestion,
+        userAnswer: selectedAnswer,
+        correct: isCorrect,
       }
-    } else if (currentQuestion.correct !== isCorrect) {
-      // 답을 바꿔서 정답이 달라진 경우
-      updated.progress.correct += isCorrect ? 1 : -1
-    }
 
-    setWorkbook(updated)
-    if (id) onUpdate(id, updated)
-    setShowAnswer(true)
+      // 처음 푼 경우에만 progress 업데이트
+      if (!currentQuestion.userAnswer) {
+        updated.progress.completed += 1
+        if (isCorrect) {
+          updated.progress.correct += 1
+        }
+      } else if (currentQuestion.correct !== isCorrect) {
+        // 답을 바꿔서 정답이 달라진 경우
+        updated.progress.correct += isCorrect ? 1 : -1
+      }
+
+      setWorkbook(updated)
+      if (id) onUpdate(id, updated)
+      setShowAnswer(true)
+    }
   }
 
-  const handleNext = () => {
-    setSelectedAnswer('')
-    setShowAnswer(false)
-    if (currentIndex < workbook.questions.length - 1) {
-      setCurrentIndex(currentIndex + 1)
-    } else {
-      navigate(`/review/${id}`)
-    }
+  const handleBackToList = () => {
+    navigate(`/workbook/${id}`)
   }
 
   const playAudio = () => {
@@ -101,35 +99,25 @@ export default function Practice({ workbooks, onUpdate }: PracticeProps) {
       <header className="header">
         <div className="header-content">
           <button 
-            onClick={() => navigate('/')} 
+            onClick={handleBackToList} 
             className="btn btn-secondary btn-sm"
           >
-            ← 나가기
+            ← 목록
           </button>
-          <h1>{workbook.name}</h1>
-          <Link to={`/review/${id}`} className="btn btn-secondary btn-sm">
-            복습
-          </Link>
+          <h1>문제 {currentQuestion.number}</h1>
+          <div style={{ width: '4rem' }} />
         </div>
       </header>
 
       <div className="container" style={{ paddingTop: '2rem', paddingBottom: '6rem' }}>
         <div className="mb-4">
-          <div className="flex justify-between items-center mb-2">
+          <div className="flex justify-between items-center">
             <span className="text-sm text-gray">
-              문제 {currentIndex + 1} / {workbook.questions.length}
+              {workbook.name}
             </span>
             <span className="badge">
-              정답률 {workbook.progress.completed > 0 
-                ? Math.round((workbook.progress.correct / workbook.progress.completed) * 100) 
-                : 0}%
+              {currentIndex + 1} / {workbook.questions.length}
             </span>
-          </div>
-          <div className="progress-bar">
-            <div 
-              className="progress-fill" 
-              style={{ width: `${((currentIndex + 1) / workbook.questions.length) * 100}%` }}
-            />
           </div>
         </div>
 
@@ -207,10 +195,10 @@ export default function Practice({ workbooks, onUpdate }: PracticeProps) {
                 {currentQuestion.correct ? '정답입니다! 🎉' : '틀렸습니다 😢'}
               </div>
               <button 
-                onClick={handleNext}
+                onClick={handleBackToList}
                 className="btn btn-primary w-full mt-2"
               >
-                {currentIndex < workbook.questions.length - 1 ? '다음 문제' : '복습하기'}
+                문제 목록으로
               </button>
             </div>
           )}

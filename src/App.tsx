@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import Home from './components/Home'
 import PDFUpload from './components/PDFUpload'
-import QuestionEditor from './components/QuestionEditor'
+import QuestionList from './components/QuestionList'
 import Practice from './components/Practice'
 import Review from './components/Review'
 import { WorkbookData } from './types'
@@ -35,11 +35,11 @@ function App() {
         <Route path="/" element={<Home workbooks={workbooks} />} />
         <Route path="/upload" element={<PDFUpload onSave={saveWorkbook} />} />
         <Route 
-          path="/edit/:id" 
-          element={<QuestionEditor workbooks={workbooks} onUpdate={updateWorkbook} />} 
+          path="/workbook/:id" 
+          element={<QuestionList workbooks={workbooks} onUpdate={updateWorkbook} />} 
         />
         <Route 
-          path="/practice/:id" 
+          path="/workbook/:id/question/:questionNumber" 
           element={<Practice workbooks={workbooks} onUpdate={updateWorkbook} />} 
         />
         <Route 

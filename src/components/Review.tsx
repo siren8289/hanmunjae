@@ -37,15 +37,18 @@ export default function Review({ workbooks }: ReviewProps) {
       <header className="header">
         <div className="header-content">
           <button 
+            onClick={() => navigate(`/workbook/${id}`)} 
+            className="btn btn-secondary btn-sm"
+          >
+            ← 목록
+          </button>
+          <h1>복습</h1>
+          <button 
             onClick={() => navigate('/')} 
             className="btn btn-secondary btn-sm"
           >
-            ← 홈
+            홈
           </button>
-          <h1>복습</h1>
-          <Link to={`/practice/${id}`} className="btn btn-primary btn-sm">
-            풀이
-          </Link>
         </div>
       </header>
 
@@ -95,8 +98,8 @@ export default function Review({ workbooks }: ReviewProps) {
             <p className="text-gray">
               {filterMode === 'wrong' ? '틀린 문제가 없습니다!' : '아직 푼 문제가 없습니다.'}
             </p>
-            <Link to={`/practice/${id}`} className="btn btn-primary mt-2">
-              문제 풀기
+            <Link to={`/workbook/${id}`} className="btn btn-primary mt-2">
+              문제 목록
             </Link>
           </div>
         ) : (
@@ -125,14 +128,12 @@ export default function Review({ workbooks }: ReviewProps) {
                   )}
                 </div>
 
-                {!question.correct && (
-                  <button 
-                    onClick={() => navigate(`/practice/${id}`)}
-                    className="btn btn-secondary w-full mt-2"
-                  >
-                    다시 풀기
-                  </button>
-                )}
+                <Link
+                  to={`/workbook/${id}/question/${question.number}`}
+                  className="btn btn-secondary w-full mt-2"
+                >
+                  {question.correct ? '다시 보기' : '다시 풀기'}
+                </Link>
               </div>
             ))}
           </div>

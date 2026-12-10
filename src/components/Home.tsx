@@ -35,7 +35,7 @@ export default function Home({ workbooks }: HomeProps) {
             {workbooks.map(workbook => (
               <Link
                 key={workbook.id}
-                to={`/practice/${workbook.id}`}
+                to={`/workbook/${workbook.id}`}
                 className="card"
                 style={{ textDecoration: 'none', color: 'inherit' }}
               >
