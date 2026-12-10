@@ -43,22 +43,55 @@ export default function Practice({ workbooks, onUpdate }: PracticeProps) {
 
   // PDF 렌더링
   useEffect(() => {
-    if (!workbook || !currentQuestion || !canvasRef.current) return
+    if (!workbook || !currentQuestion || !canvasRef.current) {
+      console.log('PDF 렌더링 조건 미충족:', {
+        hasWorkbook: !!workbook,
+        hasQuestion: !!currentQuestion,
+        hasCanvas: !!canvasRef.current
+      })
+      return
+    }
 
     const renderPDF = async () => {
       setPdfLoading(true)
       try {
-        const loadingTask = pdfjsLib.getDocument(workbook.pdfFile)
+        console.log('PDF 렌더링 시작:', {
+          pageStart: currentQuestion.pageStart,
+          pdfFileLength: workbook.pdfFile.length,
+          pdfFileStart: workbook.pdfFile.substring(0, 50)
+        })
+
+        // Base64 데이터 확인 및 준비
+        let pdfData = workbook.pdfFile
+        if (!pdfData.startsWith('data:')) {
+          pdfData = `data:application/pdf;base64,${pdfData}`
+        }
+
+        const loadingTask = pdfjsLib.getDocument(pdfData)
         const pdf = await loadingTask.promise
-        const page = await pdf.getPage(currentQuestion.pageStart)
+        console.log('PDF 로드 완료, 총 페이지:', pdf.numPages)
         
-        const canvas = canvasRef.current!
-        const context = canvas.getContext('2d')!
+        const page = await pdf.getPage(currentQuestion.pageStart)
+        console.log('페이지 로드 완료:', currentQuestion.pageStart)
+        
+        const canvas = canvasRef.current
+        if (!canvas) {
+          console.error('Canvas가 사라짐')
+          return
+        }
+        
+        const context = canvas.getContext('2d')
+        if (!context) {
+          console.error('Canvas context를 가져올 수 없음')
+          return
+        }
         
         // 모바일에 맞는 뷰포트 설정
         const viewport = page.getViewport({ scale: 1.5 })
         canvas.height = viewport.height
         canvas.width = viewport.width
+        
+        console.log('Canvas 크기:', canvas.width, 'x', canvas.height)
         
         const renderContext = {
           canvasContext: context,
@@ -66,9 +99,11 @@ export default function Practice({ workbooks, onUpdate }: PracticeProps) {
         }
         
         await page.render(renderContext).promise
+        console.log('렌더링 완료!')
         setPdfLoading(false)
       } catch (error) {
         console.error('PDF 렌더링 오류:', error)
+        alert(`PDF 렌더링 실패: ${error}`)
         setPdfLoading(false)
       }
     }
