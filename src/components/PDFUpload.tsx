@@ -21,6 +21,13 @@ export default function PDFUpload({ onSave }: PDFUploadProps) {
     const file = e.target.files?.[0]
     if (!file) return
 
+    // 파일 크기 체크 (10MB 제한)
+    const maxSize = 10 * 1024 * 1024 // 10MB
+    if (file.size > maxSize) {
+      setError('PDF 파일은 10MB 이하만 업로드할 수 있습니다.')
+      return
+    }
+
     setLoading(true)
     setError('')
 
@@ -28,7 +35,17 @@ export default function PDFUpload({ onSave }: PDFUploadProps) {
       const reader = new FileReader()
       reader.onload = (event) => {
         const arrayBuffer = event.target?.result as ArrayBuffer
-        const base64 = btoa(String.fromCharCode(...new Uint8Array(arrayBuffer)))
+        const uint8Array = new Uint8Array(arrayBuffer)
+        
+        // 작은 청크로 나눠서 Base64 변환 (메모리 효율)
+        const chunkSize = 8192
+        let binary = ''
+        for (let i = 0; i < uint8Array.length; i += chunkSize) {
+          const chunk = uint8Array.subarray(i, Math.min(i + chunkSize, uint8Array.length))
+          binary += String.fromCharCode.apply(null, Array.from(chunk))
+        }
+        
+        const base64 = btoa(binary)
         setPdfFile(base64)
         setLoading(false)
       }
@@ -138,7 +155,7 @@ export default function PDFUpload({ onSave }: PDFUploadProps) {
           </div>
 
           <div className="mb-4">
-            <label className="label">PDF 파일</label>
+            <label className="label">PDF 파일 (최대 10MB)</label>
             <input
               type="file"
               accept=".pdf"
@@ -146,7 +163,26 @@ export default function PDFUpload({ onSave }: PDFUploadProps) {
               onChange={handlePDFUpload}
               disabled={loading}
             />
-            {pdfFile && (
+            {loading && (
+              <div className="mt-2" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <div style={{
+                  width: '16px',
+                  height: '16px',
+                  border: '2px solid var(--color-border)',
+                  borderTopColor: 'var(--color-primary)',
+                  borderRadius: '50%',
+                  animation: 'spin 0.8s linear infinite'
+                }}>
+                  <style>{`
+                    @keyframes spin {
+                      to { transform: rotate(360deg); }
+                    }
+                  `}</style>
+                </div>
+                <span className="text-sm text-gray">PDF 처리 중...</span>
+              </div>
+            )}
+            {pdfFile && !loading && (
               <p className="text-sm text-gray mt-1">✓ PDF 파일이 업로드되었습니다</p>
             )}
           </div>
@@ -191,7 +227,8 @@ export default function PDFUpload({ onSave }: PDFUploadProps) {
         <div className="card mt-4" style={{ background: '#eff6ff' }}>
           <h3 className="font-bold mb-2">💡 안내</h3>
           <ul style={{ paddingLeft: '1.5rem', fontSize: '0.875rem' }}>
-            <li>PDF를 업로드하면 문항을 자동으로 분리합니다</li>
+            <li>PDF 파일은 10MB 이하만 가능합니다</li>
+            <li>큰 파일은 처리에 시간이 걸릴 수 있습니다</li>
             <li>음원 파일을 함께 업로드하면 토익 LC로 자동 설정됩니다</li>
             <li>다음 단계에서 문항 목록을 확인할 수 있습니다</li>
           </ul>
