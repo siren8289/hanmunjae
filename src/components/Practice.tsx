@@ -292,25 +292,36 @@ export default function Practice({ workbooks, onUpdate }: PracticeProps) {
         </div>
 
         <div className="card">
+          {currentQuestion.questionText && (
+            <div className="mb-4 p-3" style={{ background: '#f9fafb', borderRadius: 'var(--radius)' }}>
+              <h3 className="font-bold mb-2">📝 문제</h3>
+              <p className="text-sm">{currentQuestion.questionText}</p>
+            </div>
+          )}
+
           <h3 className="font-bold mb-3">답안 선택</h3>
           <div className="grid gap-2">
-            {['1', '2', '3', '4', '5'].map(option => (
-              <button
-                key={option}
-                onClick={() => !showAnswer && setSelectedAnswer(option)}
-                className={`
-                  btn w-full
-                  ${selectedAnswer === option ? 'btn-primary' : 'btn-secondary'}
-                  ${showAnswer && currentQuestion.answer === option ? 'btn-success' : ''}
-                  ${showAnswer && selectedAnswer === option && currentQuestion.answer !== option ? 'btn-error' : ''}
-                `}
-                disabled={showAnswer}
-                style={{ justifyContent: 'flex-start' }}
-              >
-                {option}번
-                {showAnswer && currentQuestion.answer === option && ' ✓ 정답'}
-              </button>
-            ))}
+            {(currentQuestion.options || ['1', '2', '3', '4', '5']).map((option, idx) => {
+              const optionNum = String(idx + 1)
+              return (
+                <button
+                  key={optionNum}
+                  onClick={() => !showAnswer && setSelectedAnswer(optionNum)}
+                  className={`
+                    btn w-full
+                    ${selectedAnswer === optionNum ? 'btn-primary' : 'btn-secondary'}
+                    ${showAnswer && currentQuestion.answer === optionNum ? 'btn-success' : ''}
+                    ${showAnswer && selectedAnswer === optionNum && currentQuestion.answer !== optionNum ? 'btn-error' : ''}
+                  `}
+                  disabled={showAnswer}
+                  style={{ justifyContent: 'flex-start' }}
+                >
+                  <span className="font-bold mr-2">{optionNum}번</span>
+                  <span className="text-sm">{option}</span>
+                  {showAnswer && currentQuestion.answer === optionNum && ' ✓'}
+                </button>
+              )
+            })}
           </div>
 
           {!showAnswer ? (

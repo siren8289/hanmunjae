@@ -3,7 +3,31 @@ import { useNavigate } from 'react-router-dom'
 import { WorkbookData, WorkbookType, Question } from '../types'
 import * as pdfjsLib from 'pdfjs-dist'
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`
+pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`
+
+// 선지 추출 함수
+function extractOptions(text: string): string[] {
+  // 패턴 1: "①", "②", "③", "④", "⑤"
+  const circledMatch = text.match(/[①②③④⑤].+?(?=[①②③④⑤]|$)/g)
+  if (circledMatch && circledMatch.length >= 2) {
+    return circledMatch.map(opt => opt.trim()).slice(0, 5)
+  }
+  
+  // 패턴 2: "1.", "2.", "3.", "4.", "5."
+  const numberedMatch = text.match(/[1-5]\..+?(?=[1-5]\.|$)/g)
+  if (numberedMatch && numberedMatch.length >= 2) {
+    return numberedMatch.map(opt => opt.trim()).slice(0, 5)
+  }
+  
+  // 패턴 3: "가.", "나.", "다.", "라.", "마."
+  const koreanMatch = text.match(/[가나다라마]\..+?(?=[가나다라마]\.|$)/g)
+  if (koreanMatch && koreanMatch.length >= 2) {
+    return koreanMatch.map(opt => opt.trim()).slice(0, 5)
+  }
+  
+  // 기본값: 1~5번
+  return ['1번', '2번', '3번', '4번', '5번']
+}
 
 interface PDFUploadProps {
   onSave: (workbook: WorkbookData) => void
@@ -98,13 +122,57 @@ export default function PDFUpload({ onSave }: PDFUploadProps) {
       // 음원 파일 유무로 타입 자동 결정
       const type: WorkbookType = audioFile ? 'toeic-lc' : 'aptitude'
 
-      // 각 문제를 순차적 페이지에 할당 (1문제 = 1페이지)
-      const questions: Question[] = Array.from({ length: questionCount }, (_, i) => ({
-        id: `q${i + 1}`,
-        number: i + 1,
-        pageStart: startPage + i, // 시작 페이지부터 순차적으로
-        pageEnd: startPage + i,
-      }))
+      // PDF에서 텍스트 추출
+      console.log('PDF 텍스트 추출 시작...')
+      const base64 = pdfFile
+      const binaryString = atob(base64)
+      const bytes = new Uint8Array(binaryString.length)
+      for (let i = 0; i < binaryString.length; i++) {
+        bytes[i] = binaryString.charCodeAt(i)
+      }
+
+      const loadingTask = pdfjsLib.getDocument({ data: bytes })
+      const pdf = await loadingTask.promise
+      console.log('PDF 로드 완료, 총 페이지:', pdf.numPages)
+
+      // 각 페이지에서 텍스트 추출하여 문제 생성
+      const questions: Question[] = []
+      for (let i = 0; i < questionCount; i++) {
+        const pageNum = startPage + i
+        if (pageNum > pdf.numPages) break
+
+        try {
+          const page = await pdf.getPage(pageNum)
+          const textContent = await page.getTextContent()
+          const pageText = textContent.items
+            .map((item: any) => item.str)
+            .join(' ')
+          
+          console.log(`페이지 ${pageNum} 텍스트 (일부):`, pageText.substring(0, 200))
+
+          // 간단한 문제/선지 파싱 (개선 가능)
+          const question: Question = {
+            id: `q${i + 1}`,
+            number: i + 1,
+            pageStart: pageNum,
+            pageEnd: pageNum,
+            questionText: pageText.substring(0, 500), // 첫 500자를 문제로
+            options: extractOptions(pageText),
+          }
+          questions.push(question)
+        } catch (err) {
+          console.error(`페이지 ${pageNum} 처리 실패:`, err)
+          // 실패 시 기본 문제 추가
+          questions.push({
+            id: `q${i + 1}`,
+            number: i + 1,
+            pageStart: pageNum,
+            pageEnd: pageNum,
+          })
+        }
+      }
+
+      console.log('문제 생성 완료:', questions.length)
 
       const workbook: WorkbookData = {
         id: Date.now().toString(),

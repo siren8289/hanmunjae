@@ -7,6 +7,8 @@ export interface Question {
   pageEnd: number
   yStart?: number
   yEnd?: number
+  questionText?: string
+  options?: string[]
   answer?: string
   userAnswer?: string
   correct?: boolean
