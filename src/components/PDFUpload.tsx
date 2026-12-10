@@ -16,6 +16,11 @@ export default function PDFUpload({ onSave }: PDFUploadProps) {
   const [audioFile, setAudioFile] = useState<string>('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [questionCount, _setQuestionCount] = useState(30)
+  const [startPage, _setStartPage] = useState(2) // 표지 건너뛰기
+
+  const setQuestionCount = (count: number) => _setQuestionCount(count)
+  const setStartPage = (page: number) => _setStartPage(page)
 
   const handlePDFUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -93,12 +98,12 @@ export default function PDFUpload({ onSave }: PDFUploadProps) {
       // 음원 파일 유무로 타입 자동 결정
       const type: WorkbookType = audioFile ? 'toeic-lc' : 'aptitude'
 
-      // 간단한 문항 생성 (실제로는 PDF 파싱 필요)
-      const questions: Question[] = Array.from({ length: 30 }, (_, i) => ({
+      // 각 문제를 순차적 페이지에 할당 (1문제 = 1페이지)
+      const questions: Question[] = Array.from({ length: questionCount }, (_, i) => ({
         id: `q${i + 1}`,
         number: i + 1,
-        pageStart: Math.floor(i / 5) + 1,
-        pageEnd: Math.floor(i / 5) + 1,
+        pageStart: startPage + i, // 시작 페이지부터 순차적으로
+        pageEnd: startPage + i,
       }))
 
       const workbook: WorkbookData = {
@@ -159,6 +164,18 @@ export default function PDFUpload({ onSave }: PDFUploadProps) {
           </div>
 
           <div className="mb-4">
+            <label className="label">문제집 이름</label>
+            <input
+              type="text"
+              className="input"
+              placeholder="예: 2024 NCS 모의고사"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              disabled={loading}
+            />
+          </div>
+
+          <div className="mb-4">
             <label className="label">PDF 파일 (최대 50MB)</label>
             <input
               type="file"
@@ -189,6 +206,35 @@ export default function PDFUpload({ onSave }: PDFUploadProps) {
             {pdfFile && !loading && (
               <p className="text-sm text-gray mt-1">✓ PDF 파일이 업로드되었습니다</p>
             )}
+          </div>
+
+          <div className="mb-4">
+            <label className="label">문제 개수</label>
+            <input
+              type="number"
+              className="input"
+              placeholder="30"
+              value={questionCount}
+              onChange={(e) => setQuestionCount(Number(e.target.value) || 30)}
+              min="1"
+              max="200"
+              disabled={loading}
+            />
+            <p className="text-sm text-gray mt-1">총 몇 문제인지 입력하세요</p>
+          </div>
+
+          <div className="mb-4">
+            <label className="label">문제 시작 페이지</label>
+            <input
+              type="number"
+              className="input"
+              placeholder="2"
+              value={startPage}
+              onChange={(e) => setStartPage(Number(e.target.value) || 2)}
+              min="1"
+              disabled={loading}
+            />
+            <p className="text-sm text-gray mt-1">표지를 건너뛰고 실제 문제가 시작되는 페이지 번호</p>
           </div>
 
           <div className="mb-4">
