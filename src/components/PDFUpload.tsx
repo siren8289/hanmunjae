@@ -117,7 +117,10 @@ export default function PDFUpload({ onSave }: PDFUploadProps) {
       }
 
       await onSave(workbook)
-      navigate(`/workbook/${workbook.id}`)
+      // 작은 딜레이 후 이동 (state 업데이트 보장)
+      setTimeout(() => {
+        navigate(`/workbook/${workbook.id}`)
+      }, 100)
     } catch (err) {
       setError('문제집 생성 중 오류가 발생했습니다.')
       console.error(err)

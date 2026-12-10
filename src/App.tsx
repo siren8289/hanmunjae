@@ -31,18 +31,26 @@ function App() {
   const saveWorkbook = async (workbook: WorkbookData) => {
     try {
       await saveWorkbookToDB(workbook)
-      await loadWorkbooks()
+      // 즉시 state에 추가 (빠른 반영)
+      setWorkbooks(prev => [...prev, workbook])
+      // 백그라운드에서 다시 로드
+      loadWorkbooks()
     } catch (error) {
       console.error('Error saving workbook:', error)
+      throw error // 에러를 다시 throw해서 PDFUpload에서 처리
     }
   }
 
   const updateWorkbook = async (_id: string, workbook: WorkbookData) => {
     try {
       await saveWorkbookToDB(workbook)
-      await loadWorkbooks()
+      // 즉시 state 업데이트 (빠른 반영)
+      setWorkbooks(prev => prev.map(w => w.id === workbook.id ? workbook : w))
+      // 백그라운드에서 다시 로드
+      loadWorkbooks()
     } catch (error) {
       console.error('Error updating workbook:', error)
+      throw error
     }
   }
 
