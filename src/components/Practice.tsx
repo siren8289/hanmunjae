@@ -61,13 +61,17 @@ export default function Practice({ workbooks, onUpdate }: PracticeProps) {
           pdfFileStart: workbook.pdfFile.substring(0, 50)
         })
 
-        // Base64 데이터 확인 및 준비
-        let pdfData = workbook.pdfFile
-        if (!pdfData.startsWith('data:')) {
-          pdfData = `data:application/pdf;base64,${pdfData}`
+        // Base64를 Uint8Array로 변환
+        const base64 = workbook.pdfFile
+        const binaryString = atob(base64)
+        const bytes = new Uint8Array(binaryString.length)
+        for (let i = 0; i < binaryString.length; i++) {
+          bytes[i] = binaryString.charCodeAt(i)
         }
+        
+        console.log('PDF 바이트 변환 완료:', bytes.length, 'bytes')
 
-        const loadingTask = pdfjsLib.getDocument(pdfData)
+        const loadingTask = pdfjsLib.getDocument({ data: bytes })
         const pdf = await loadingTask.promise
         console.log('PDF 로드 완료, 총 페이지:', pdf.numPages)
         
