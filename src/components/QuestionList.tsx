@@ -74,6 +74,13 @@ export default function QuestionList({ workbooks }: QuestionListProps) {
             </div>
           </div>
 
+          <Link 
+            to={`/workbook/${id}/question/${workbook.questions[0]?.number}?auto=true`}
+            className="btn btn-primary w-full mb-3"
+          >
+            🚀 처음부터 연속 풀이
+          </Link>
+
           <div className="flex gap-2">
             <button 
               onClick={() => setFilterMode('all')}

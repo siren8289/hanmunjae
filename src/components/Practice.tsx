@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { WorkbookData, Question } from '../types'
 
 interface PracticeProps {
@@ -9,6 +9,8 @@ interface PracticeProps {
 
 export default function Practice({ workbooks, onUpdate }: PracticeProps) {
   const { id, questionNumber } = useParams<{ id: string; questionNumber: string }>()
+  const [searchParams] = useSearchParams()
+  const isAutoMode = searchParams.get('auto') === 'true'
   const navigate = useNavigate()
   const [workbook, setWorkbook] = useState<WorkbookData | null>(null)
   const [currentQuestion, setCurrentQuestion] = useState<Question | null>(null)
@@ -75,6 +77,21 @@ export default function Practice({ workbooks, onUpdate }: PracticeProps) {
 
   const handleBackToList = () => {
     navigate(`/workbook/${id}`)
+  }
+
+  const handleNext = () => {
+    if (!workbook || !currentQuestion) return
+    
+    const currentIdx = workbook.questions.findIndex(q => q.id === currentQuestion.id)
+    const nextQuestion = workbook.questions[currentIdx + 1]
+    
+    if (nextQuestion) {
+      // 다음 문제로 이동
+      navigate(`/workbook/${id}/question/${nextQuestion.number}${isAutoMode ? '?auto=true' : ''}`)
+    } else {
+      // 마지막 문제면 목록으로
+      navigate(`/workbook/${id}`)
+    }
   }
 
   const playAudio = () => {
@@ -194,12 +211,32 @@ export default function Practice({ workbooks, onUpdate }: PracticeProps) {
               >
                 {currentQuestion.correct ? '정답입니다! 🎉' : '틀렸습니다 😢'}
               </div>
-              <button 
-                onClick={handleBackToList}
-                className="btn btn-primary w-full mt-2"
-              >
-                문제 목록으로
-              </button>
+              
+              {isAutoMode ? (
+                // 자동 연속 풀이 모드
+                <div className="grid gap-2 mt-2">
+                  <button 
+                    onClick={handleNext}
+                    className="btn btn-primary w-full"
+                  >
+                    {currentIndex < workbook.questions.length - 1 ? '다음 문제 →' : '완료'}
+                  </button>
+                  <button 
+                    onClick={handleBackToList}
+                    className="btn btn-secondary w-full"
+                  >
+                    문제 목록으로
+                  </button>
+                </div>
+              ) : (
+                // 개별 풀이 모드
+                <button 
+                  onClick={handleBackToList}
+                  className="btn btn-primary w-full mt-2"
+                >
+                  문제 목록으로
+                </button>
+              )}
             </div>
           )}
         </div>
