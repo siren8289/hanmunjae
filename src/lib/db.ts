@@ -126,17 +126,28 @@ export async function getAllWorkbooks(): Promise<WorkbookData[]> {
 }
 
 export async function saveWorkbook(workbook: WorkbookData): Promise<void> {
-  if (isSupabaseEnabled) {
-    await saveSupabaseWorkbook(workbook)
-  } else {
-    const workbooks = getLocalWorkbooks()
-    const index = workbooks.findIndex((w) => w.id === workbook.id)
-    if (index >= 0) {
-      workbooks[index] = workbook
+  try {
+    if (isSupabaseEnabled) {
+      await saveSupabaseWorkbook(workbook)
     } else {
-      workbooks.push(workbook)
+      const workbooks = getLocalWorkbooks()
+      const index = workbooks.findIndex((w) => w.id === workbook.id)
+      if (index >= 0) {
+        workbooks[index] = workbook
+      } else {
+        workbooks.push(workbook)
+      }
+      saveLocalWorkbooks(workbooks)
     }
-    saveLocalWorkbooks(workbooks)
+  } catch (error) {
+    console.error('saveWorkbook error:', error)
+    
+    // localStorage 용량 초과 체크
+    if (error instanceof Error && error.name === 'QuotaExceededError') {
+      throw new Error('저장 공간이 부족합니다. 브라우저 데이터를 정리하거나 더 작은 파일을 사용해주세요.')
+    }
+    
+    throw error
   }
 }
 

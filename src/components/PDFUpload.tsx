@@ -122,8 +122,9 @@ export default function PDFUpload({ onSave }: PDFUploadProps) {
         navigate(`/workbook/${workbook.id}`)
       }, 100)
     } catch (err) {
-      setError('문제집 생성 중 오류가 발생했습니다.')
-      console.error(err)
+      const errorMessage = err instanceof Error ? err.message : '알 수 없는 오류'
+      setError(`문제집 생성 중 오류가 발생했습니다: ${errorMessage}`)
+      console.error('PDFUpload error:', err)
       setLoading(false)
     }
   }
