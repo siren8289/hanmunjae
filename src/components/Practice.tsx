@@ -1,6 +1,10 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { WorkbookData, Question } from '../types'
+import * as pdfjsLib from 'pdfjs-dist'
+
+// PDF.js worker 설정
+pdfjsLib.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`
 
 interface PracticeProps {
   workbooks: WorkbookData[]
@@ -16,7 +20,9 @@ export default function Practice({ workbooks, onUpdate }: PracticeProps) {
   const [currentQuestion, setCurrentQuestion] = useState<Question | null>(null)
   const [selectedAnswer, setSelectedAnswer] = useState<string>('')
   const [showAnswer, setShowAnswer] = useState(false)
+  const [pdfLoading, setPdfLoading] = useState(true)
   const audioRef = useRef<HTMLAudioElement>(null)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
     const found = workbooks.find(w => w.id === id)
@@ -34,6 +40,41 @@ export default function Practice({ workbooks, onUpdate }: PracticeProps) {
       console.error('Workbook not found:', id, 'Available:', workbooks.map(w => w.id))
     }
   }, [id, questionNumber, workbooks])
+
+  // PDF 렌더링
+  useEffect(() => {
+    if (!workbook || !currentQuestion || !canvasRef.current) return
+
+    const renderPDF = async () => {
+      setPdfLoading(true)
+      try {
+        const loadingTask = pdfjsLib.getDocument(workbook.pdfFile)
+        const pdf = await loadingTask.promise
+        const page = await pdf.getPage(currentQuestion.pageStart)
+        
+        const canvas = canvasRef.current!
+        const context = canvas.getContext('2d')!
+        
+        // 모바일에 맞는 뷰포트 설정
+        const viewport = page.getViewport({ scale: 1.5 })
+        canvas.height = viewport.height
+        canvas.width = viewport.width
+        
+        const renderContext = {
+          canvasContext: context,
+          viewport: viewport
+        }
+        
+        await page.render(renderContext).promise
+        setPdfLoading(false)
+      } catch (error) {
+        console.error('PDF 렌더링 오류:', error)
+        setPdfLoading(false)
+      }
+    }
+
+    renderPDF()
+  }, [workbook, currentQuestion])
 
   if (!workbook) {
     return (
@@ -173,19 +214,41 @@ export default function Practice({ workbooks, onUpdate }: PracticeProps) {
           
           <div 
             style={{ 
-              minHeight: '300px', 
               background: '#f9fafb', 
               borderRadius: 'var(--radius)',
-              padding: '1rem',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center'
+              padding: '0.5rem',
+              overflow: 'auto',
+              maxHeight: '70vh'
             }}
           >
-            <p className="text-gray">
-              PDF 미리보기<br />
-              (페이지 {currentQuestion.pageStart})
-            </p>
+            {pdfLoading && (
+              <div style={{ 
+                minHeight: '300px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexDirection: 'column',
+                gap: '1rem'
+              }}>
+                <div style={{
+                  width: '32px',
+                  height: '32px',
+                  border: '3px solid var(--color-border)',
+                  borderTopColor: 'var(--color-primary)',
+                  borderRadius: '50%',
+                  animation: 'spin 0.8s linear infinite'
+                }}></div>
+                <p className="text-gray">PDF 로딩 중...</p>
+              </div>
+            )}
+            <canvas 
+              ref={canvasRef}
+              style={{ 
+                width: '100%',
+                height: 'auto',
+                display: pdfLoading ? 'none' : 'block'
+              }}
+            />
           </div>
         </div>
 
