@@ -21,10 +21,10 @@ export default function PDFUpload({ onSave }: PDFUploadProps) {
     const file = e.target.files?.[0]
     if (!file) return
 
-    // 파일 크기 체크 (10MB 제한)
-    const maxSize = 10 * 1024 * 1024 // 10MB
+    // 파일 크기 체크 (50MB 제한)
+    const maxSize = 50 * 1024 * 1024 // 50MB
     if (file.size > maxSize) {
-      setError('PDF 파일은 10MB 이하만 업로드할 수 있습니다.')
+      setError('PDF 파일은 50MB 이하만 업로드할 수 있습니다.')
       return
     }
 
@@ -155,7 +155,7 @@ export default function PDFUpload({ onSave }: PDFUploadProps) {
           </div>
 
           <div className="mb-4">
-            <label className="label">PDF 파일 (최대 10MB)</label>
+            <label className="label">PDF 파일 (최대 50MB)</label>
             <input
               type="file"
               accept=".pdf"
@@ -227,8 +227,8 @@ export default function PDFUpload({ onSave }: PDFUploadProps) {
         <div className="card mt-4" style={{ background: '#eff6ff' }}>
           <h3 className="font-bold mb-2">💡 안내</h3>
           <ul style={{ paddingLeft: '1.5rem', fontSize: '0.875rem' }}>
-            <li>PDF 파일은 10MB 이하만 가능합니다</li>
-            <li>큰 파일은 처리에 시간이 걸릴 수 있습니다</li>
+            <li>PDF 파일은 최대 50MB까지 가능합니다</li>
+            <li>큰 파일(10MB 이상)은 처리에 시간이 걸릴 수 있습니다</li>
             <li>음원 파일을 함께 업로드하면 토익 LC로 자동 설정됩니다</li>
             <li>다음 단계에서 문항 목록을 확인할 수 있습니다</li>
           </ul>
