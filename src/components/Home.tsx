@@ -1,11 +1,24 @@
 import { Link } from 'react-router-dom'
 import { WorkbookData } from '../types'
+import { deleteWorkbook } from '../lib/db'
 
 interface HomeProps {
   workbooks: WorkbookData[]
+  onDelete: () => void
 }
 
-export default function Home({ workbooks }: HomeProps) {
+export default function Home({ workbooks, onDelete }: HomeProps) {
+  const handleDelete = async (id: string, name: string) => {
+    if (confirm(`"${name}" 문제집을 삭제하시겠습니까?`)) {
+      try {
+        await deleteWorkbook(id)
+        onDelete()
+      } catch (error) {
+        console.error('삭제 실패:', error)
+        alert('문제집 삭제 중 오류가 발생했습니다.')
+      }
+    }
+  }
   return (
     <>
       <header className="header">
@@ -33,39 +46,66 @@ export default function Home({ workbooks }: HomeProps) {
         ) : (
           <div className="grid gap-2">
             {workbooks.map(workbook => (
-              <Link
-                key={workbook.id}
-                to={`/workbook/${workbook.id}`}
-                className="card"
-                style={{ textDecoration: 'none', color: 'inherit' }}
-              >
-                <div className="flex justify-between items-center mb-2">
-                  <h3 className="font-bold text-lg">{workbook.name}</h3>
-                  <span className="badge badge-primary">
-                    {workbook.type === 'toeic-lc' ? 'LC' : workbook.type.toUpperCase()}
-                  </span>
-                </div>
-                
-                <div className="progress-bar mb-2">
-                  <div 
-                    className="progress-fill" 
-                    style={{ 
-                      width: `${(workbook.progress.completed / workbook.progress.total) * 100}%` 
-                    }}
-                  />
-                </div>
-                
-                <div className="flex justify-between text-sm text-gray">
-                  <span>
-                    {workbook.progress.completed}/{workbook.progress.total} 문제
-                  </span>
-                  {workbook.progress.completed > 0 && (
-                    <span className="badge badge-success">
-                      정답률 {Math.round((workbook.progress.correct / workbook.progress.completed) * 100)}%
+              <div key={workbook.id} style={{ position: 'relative' }}>
+                <Link
+                  to={`/workbook/${workbook.id}`}
+                  className="card"
+                  style={{ textDecoration: 'none', color: 'inherit' }}
+                >
+                  <div className="flex justify-between items-center mb-2">
+                    <h3 className="font-bold text-lg">{workbook.name}</h3>
+                    <span className="badge badge-primary">
+                      {workbook.type === 'toeic-lc' ? 'LC' : workbook.type.toUpperCase()}
                     </span>
-                  )}
-                </div>
-              </Link>
+                  </div>
+                  
+                  <div className="progress-bar mb-2">
+                    <div 
+                      className="progress-fill" 
+                      style={{ 
+                        width: `${(workbook.progress.completed / workbook.progress.total) * 100}%` 
+                      }}
+                    />
+                  </div>
+                  
+                  <div className="flex justify-between text-sm text-gray">
+                    <span>
+                      {workbook.progress.completed}/{workbook.progress.total} 문제
+                    </span>
+                    {workbook.progress.completed > 0 && (
+                      <span className="badge badge-success">
+                        정답률 {Math.round((workbook.progress.correct / workbook.progress.completed) * 100)}%
+                      </span>
+                    )}
+                  </div>
+                </Link>
+                <button
+                  onClick={(e) => {
+                    e.preventDefault()
+                    handleDelete(workbook.id, workbook.name)
+                  }}
+                  style={{
+                    position: 'absolute',
+                    top: '0.5rem',
+                    right: '0.5rem',
+                    background: '#ef4444',
+                    color: 'white',
+                    border: 'none',
+                    borderRadius: '50%',
+                    width: '28px',
+                    height: '28px',
+                    fontSize: '18px',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontWeight: 'bold'
+                  }}
+                  title="삭제"
+                >
+                  ×
+                </button>
+              </div>
             ))}
           </div>
         )}

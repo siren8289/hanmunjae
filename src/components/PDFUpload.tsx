@@ -268,7 +268,9 @@ export default function PDFUpload({ onSave }: PDFUploadProps) {
                     }
                   `}</style>
                 </div>
-                <span className="text-sm text-gray">PDF 처리 중...</span>
+                <span className="text-sm text-gray">
+                  PDF 텍스트 추출 중... (문제와 선지를 읽는 중입니다)
+                </span>
               </div>
             )}
             {pdfFile && !loading && (

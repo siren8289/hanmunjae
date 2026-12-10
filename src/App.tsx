@@ -72,8 +72,8 @@ function App() {
 
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Home workbooks={workbooks} />} />
+        <Routes>
+          <Route path="/" element={<Home workbooks={workbooks} onDelete={loadWorkbooks} />} />
         <Route path="/upload" element={<PDFUpload onSave={saveWorkbook} />} />
         <Route 
           path="/workbook/:id" 
