@@ -12,7 +12,6 @@ interface PDFUploadProps {
 export default function PDFUpload({ onSave }: PDFUploadProps) {
   const navigate = useNavigate()
   const [name, setName] = useState('')
-  const [type, setType] = useState<WorkbookType>('ncs')
   const [pdfFile, setPdfFile] = useState<string>('')
   const [audioFile, setAudioFile] = useState<string>('')
   const [loading, setLoading] = useState(false)
@@ -27,16 +26,21 @@ export default function PDFUpload({ onSave }: PDFUploadProps) {
 
     try {
       const reader = new FileReader()
-      reader.onload = async (event) => {
+      reader.onload = (event) => {
         const arrayBuffer = event.target?.result as ArrayBuffer
-        setPdfFile(btoa(String.fromCharCode(...new Uint8Array(arrayBuffer))))
+        const base64 = btoa(String.fromCharCode(...new Uint8Array(arrayBuffer)))
+        setPdfFile(base64)
+        setLoading(false)
+      }
+      reader.onerror = () => {
+        setError('PDF 파일을 읽는 중 오류가 발생했습니다.')
+        setLoading(false)
       }
       reader.readAsArrayBuffer(file)
     } catch (err) {
       setError('PDF 파일을 읽는 중 오류가 발생했습니다.')
-      console.error(err)
-    } finally {
       setLoading(false)
+      console.error(err)
     }
   }
 
@@ -55,19 +59,23 @@ export default function PDFUpload({ onSave }: PDFUploadProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     
-    if (!name || !pdfFile) {
-      setError('문제집 이름과 PDF 파일은 필수입니다.')
+    if (!name.trim()) {
+      setError('문제집 이름을 입력해주세요.')
       return
     }
 
-    if (type === 'toeic-lc' && !audioFile) {
-      setError('토익 LC는 음원 파일이 필요합니다.')
+    if (!pdfFile) {
+      setError('PDF 파일을 선택해주세요.')
       return
     }
 
     setLoading(true)
+    setError('')
 
     try {
+      // 음원 파일 유무로 타입 자동 결정
+      const type: WorkbookType = audioFile ? 'toeic-lc' : 'aptitude'
+
       // 간단한 문항 생성 (실제로는 PDF 파싱 필요)
       const questions: Question[] = Array.from({ length: 30 }, (_, i) => ({
         id: `q${i + 1}`,
@@ -78,10 +86,10 @@ export default function PDFUpload({ onSave }: PDFUploadProps) {
 
       const workbook: WorkbookData = {
         id: Date.now().toString(),
-        name,
+        name: name.trim(),
         type,
         pdfFile,
-        audioFile: type === 'toeic-lc' ? audioFile : undefined,
+        audioFile: audioFile || undefined,
         questions,
         createdAt: new Date().toISOString(),
         progress: {
@@ -91,12 +99,11 @@ export default function PDFUpload({ onSave }: PDFUploadProps) {
         },
       }
 
-      onSave(workbook)
+      await onSave(workbook)
       navigate(`/workbook/${workbook.id}`)
     } catch (err) {
       setError('문제집 생성 중 오류가 발생했습니다.')
       console.error(err)
-    } finally {
       setLoading(false)
     }
   }
@@ -126,20 +133,8 @@ export default function PDFUpload({ onSave }: PDFUploadProps) {
               placeholder="예: 2024 NCS 기출문제"
               value={name}
               onChange={(e) => setName(e.target.value)}
+              disabled={loading}
             />
-          </div>
-
-          <div className="mb-4">
-            <label className="label">문제집 유형</label>
-            <select 
-              className="input" 
-              value={type} 
-              onChange={(e) => setType(e.target.value as WorkbookType)}
-            >
-              <option value="ncs">NCS</option>
-              <option value="aptitude">기업 인적성</option>
-              <option value="toeic-lc">토익 LC</option>
-            </select>
           </div>
 
           <div className="mb-4">
@@ -149,20 +144,26 @@ export default function PDFUpload({ onSave }: PDFUploadProps) {
               accept=".pdf"
               className="input"
               onChange={handlePDFUpload}
+              disabled={loading}
             />
+            {pdfFile && (
+              <p className="text-sm text-gray mt-1">✓ PDF 파일이 업로드되었습니다</p>
+            )}
           </div>
 
-          {type === 'toeic-lc' && (
-            <div className="mb-4">
-              <label className="label">음원 파일 (MP3)</label>
-              <input
-                type="file"
-                accept=".mp3,audio/*"
-                className="input"
-                onChange={handleAudioUpload}
-              />
-            </div>
-          )}
+          <div className="mb-4">
+            <label className="label">음원 파일 (선택사항 - 토익 LC용)</label>
+            <input
+              type="file"
+              accept=".mp3,audio/*"
+              className="input"
+              onChange={handleAudioUpload}
+              disabled={loading}
+            />
+            {audioFile && (
+              <p className="text-sm text-gray mt-1">✓ 음원 파일이 업로드되었습니다 (토익 LC로 자동 설정)</p>
+            )}
+          </div>
 
           {error && (
             <div 
@@ -191,8 +192,8 @@ export default function PDFUpload({ onSave }: PDFUploadProps) {
           <h3 className="font-bold mb-2">💡 안내</h3>
           <ul style={{ paddingLeft: '1.5rem', fontSize: '0.875rem' }}>
             <li>PDF를 업로드하면 문항을 자동으로 분리합니다</li>
-            <li>다음 단계에서 문항 범위를 확인하고 수정할 수 있습니다</li>
-            <li>토익 LC는 음원 구간을 직접 지정해야 합니다</li>
+            <li>음원 파일을 함께 업로드하면 토익 LC로 자동 설정됩니다</li>
+            <li>다음 단계에서 문항 목록을 확인할 수 있습니다</li>
           </ul>
         </div>
       </div>
