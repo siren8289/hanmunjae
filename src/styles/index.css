@@ -143,6 +143,67 @@ body {
   box-shadow: var(--shadow-md);
 }
 
+.workbook-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.workbook-card-wrap {
+  position: relative;
+  min-width: 0;
+}
+
+.workbook-card {
+  display: block;
+  width: 100%;
+  min-height: 150px;
+  padding-right: 4rem;
+  color: inherit;
+  text-decoration: none;
+  overflow: hidden;
+}
+
+.workbook-card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.workbook-card-heading h3 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.workbook-card-heading .badge {
+  flex: 0 0 auto;
+}
+
+.workbook-delete {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  display: inline-flex;
+  width: 2rem;
+  height: 2rem;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--color-error);
+  color: white;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+}
+
+.workbook-delete:active {
+  transform: scale(0.95);
+}
+
 .input {
   width: 100%;
   padding: 0.75rem 1rem;
@@ -273,5 +334,9 @@ body {
   
   .card {
     padding: 1rem;
+  }
+
+  .card.workbook-card {
+    padding-right: 4rem;
   }
 }
