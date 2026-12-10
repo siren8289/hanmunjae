@@ -27,15 +27,36 @@ export default function Practice({ workbooks, onUpdate }: PracticeProps) {
         setCurrentQuestion(question)
         setSelectedAnswer(question.userAnswer || '')
         setShowAnswer(false)
+      } else {
+        console.error('Question not found:', questionNumber, 'in', found.questions.length, 'questions')
       }
+    } else {
+      console.error('Workbook not found:', id, 'Available:', workbooks.map(w => w.id))
     }
   }, [id, questionNumber, workbooks])
 
-  if (!workbook || !currentQuestion) {
+  if (!workbook) {
     return (
       <div className="container" style={{ paddingTop: '2rem' }}>
         <div className="card text-center">
-          문제를 찾을 수 없습니다.
+          <p>문제집을 불러오는 중...</p>
+          <p className="text-sm text-gray mt-2">잠시만 기다려주세요.</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (!currentQuestion) {
+    return (
+      <div className="container" style={{ paddingTop: '2rem' }}>
+        <div className="card text-center">
+          <p>문제를 찾을 수 없습니다.</p>
+          <button 
+            onClick={() => navigate(`/workbook/${id}`)}
+            className="btn btn-primary mt-2"
+          >
+            문제 목록으로
+          </button>
         </div>
       </div>
     )

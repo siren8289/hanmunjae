@@ -117,9 +117,9 @@ export default function PDFUpload({ onSave }: PDFUploadProps) {
       }
 
       await onSave(workbook)
-      // 작은 딜레이 후 이동 (state 업데이트 보장)
+      // 작은 딜레이 후 바로 첫 문제로 이동 (목록 건너뛰기)
       setTimeout(() => {
-        navigate(`/workbook/${workbook.id}`)
+        navigate(`/workbook/${workbook.id}/question/1?auto=true`)
       }, 100)
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : '알 수 없는 오류'
