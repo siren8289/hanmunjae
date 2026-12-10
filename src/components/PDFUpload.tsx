@@ -5,22 +5,71 @@ import * as pdfjsLib from 'pdfjs-dist'
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`
 
+// 문제 번호 찾기 (여러 패턴 지원)
+function findQuestionNumbers(text: string): number[] {
+  const numbers = new Set<number>()
+  
+  // 패턴 1: "문제 1", "문제 2" 등
+  const pattern1 = text.matchAll(/문제\s*(\d+)/g)
+  for (const match of pattern1) {
+    numbers.add(parseInt(match[1]))
+  }
+  
+  // 패턴 2: "1.", "2.", "3." (줄 시작)
+  const pattern2 = text.matchAll(/(?:^|\n)\s*(\d+)\./gm)
+  for (const match of pattern2) {
+    const num = parseInt(match[1])
+    if (num >= 1 && num <= 200) { // 1~200번 문제만
+      numbers.add(num)
+    }
+  }
+  
+  // 패턴 3: "[1]", "[2]" 등
+  const pattern3 = text.matchAll(/\[(\d+)\]/g)
+  for (const match of pattern3) {
+    const num = parseInt(match[1])
+    if (num >= 1 && num <= 200) {
+      numbers.add(num)
+    }
+  }
+  
+  return Array.from(numbers).sort((a, b) => a - b)
+}
+
+// 문제 텍스트 추출
+function extractQuestionText(text: string, questionNum: number): string {
+  // 문제 번호 다음부터 선지 전까지를 문제 텍스트로
+  const patterns = [
+    new RegExp(`문제\\s*${questionNum}[\\s\\S]{0,500}?(?=[①1가]|$)`, 'i'),
+    new RegExp(`${questionNum}\\.?[\\s\\S]{0,500}?(?=[①1가]|$)`, 'i'),
+  ]
+  
+  for (const pattern of patterns) {
+    const match = text.match(pattern)
+    if (match) {
+      return match[0].trim().substring(0, 500)
+    }
+  }
+  
+  return text.substring(0, 300)
+}
+
 // 선지 추출 함수
 function extractOptions(text: string): string[] {
   // 패턴 1: "①", "②", "③", "④", "⑤"
-  const circledMatch = text.match(/[①②③④⑤].+?(?=[①②③④⑤]|$)/g)
+  const circledMatch = text.match(/[①②③④⑤][^①②③④⑤]+/g)
   if (circledMatch && circledMatch.length >= 2) {
     return circledMatch.map(opt => opt.trim()).slice(0, 5)
   }
   
-  // 패턴 2: "1.", "2.", "3.", "4.", "5."
-  const numberedMatch = text.match(/[1-5]\..+?(?=[1-5]\.|$)/g)
-  if (numberedMatch && numberedMatch.length >= 2) {
-    return numberedMatch.map(opt => opt.trim()).slice(0, 5)
+  // 패턴 2: "1)", "2)", "3)", "4)", "5)"
+  const parenMatch = text.match(/[1-5]\)[^1-5)]+/g)
+  if (parenMatch && parenMatch.length >= 2) {
+    return parenMatch.map(opt => opt.trim()).slice(0, 5)
   }
   
   // 패턴 3: "가.", "나.", "다.", "라.", "마."
-  const koreanMatch = text.match(/[가나다라마]\..+?(?=[가나다라마]\.|$)/g)
+  const koreanMatch = text.match(/[가나다라마]\.[^가나다라마.]+/g)
   if (koreanMatch && koreanMatch.length >= 2) {
     return koreanMatch.map(opt => opt.trim()).slice(0, 5)
   }
@@ -40,11 +89,6 @@ export default function PDFUpload({ onSave }: PDFUploadProps) {
   const [audioFile, setAudioFile] = useState<string>('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const [questionCount, _setQuestionCount] = useState(30)
-  const [startPage, _setStartPage] = useState(2) // 표지 건너뛰기
-
-  const setQuestionCount = (count: number) => _setQuestionCount(count)
-  const setStartPage = (page: number) => _setStartPage(page)
 
   const handlePDFUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -122,8 +166,8 @@ export default function PDFUpload({ onSave }: PDFUploadProps) {
       // 음원 파일 유무로 타입 자동 결정
       const type: WorkbookType = audioFile ? 'toeic-lc' : 'aptitude'
 
-      // PDF에서 텍스트 추출
-      console.log('PDF 텍스트 추출 시작...')
+      // PDF에서 자동으로 문제 찾기
+      console.log('🔍 PDF 자동 분석 시작...')
       const base64 = pdfFile
       const binaryString = atob(base64)
       const bytes = new Uint8Array(binaryString.length)
@@ -133,14 +177,14 @@ export default function PDFUpload({ onSave }: PDFUploadProps) {
 
       const loadingTask = pdfjsLib.getDocument({ data: bytes })
       const pdf = await loadingTask.promise
-      console.log('PDF 로드 완료, 총 페이지:', pdf.numPages)
+      console.log('📄 PDF 로드 완료, 총 페이지:', pdf.numPages)
 
-      // 각 페이지에서 텍스트 추출하여 문제 생성
+      // 전체 페이지를 스캔해서 문제 자동 감지
       const questions: Question[] = []
-      for (let i = 0; i < questionCount; i++) {
-        const pageNum = startPage + i
-        if (pageNum > pdf.numPages) break
-
+      const questionPages = new Map<number, number>() // 문제번호 → 페이지번호
+      
+      console.log('🔎 전체 페이지 스캔 중...')
+      for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
         try {
           const page = await pdf.getPage(pageNum)
           const textContent = await page.getTextContent()
@@ -148,31 +192,43 @@ export default function PDFUpload({ onSave }: PDFUploadProps) {
             .map((item: any) => item.str)
             .join(' ')
           
-          console.log(`페이지 ${pageNum} 텍스트 (일부):`, pageText.substring(0, 200))
-
-          // 간단한 문제/선지 파싱 (개선 가능)
-          const question: Question = {
-            id: `q${i + 1}`,
-            number: i + 1,
-            pageStart: pageNum,
-            pageEnd: pageNum,
-            questionText: pageText.substring(0, 500), // 첫 500자를 문제로
-            options: extractOptions(pageText),
+          // 문제 번호 패턴 찾기
+          const questionNumbers = findQuestionNumbers(pageText)
+          
+          if (questionNumbers.length > 0) {
+            console.log(`📌 페이지 ${pageNum}: 문제 ${questionNumbers.join(', ')} 발견`)
+            
+            for (const qNum of questionNumbers) {
+              if (!questionPages.has(qNum)) {
+                questionPages.set(qNum, pageNum)
+                
+                const question: Question = {
+                  id: `q${qNum}`,
+                  number: qNum,
+                  pageStart: pageNum,
+                  pageEnd: pageNum,
+                  questionText: extractQuestionText(pageText, qNum),
+                  options: extractOptions(pageText),
+                }
+                questions.push(question)
+              }
+            }
           }
-          questions.push(question)
         } catch (err) {
           console.error(`페이지 ${pageNum} 처리 실패:`, err)
-          // 실패 시 기본 문제 추가
-          questions.push({
-            id: `q${i + 1}`,
-            number: i + 1,
-            pageStart: pageNum,
-            pageEnd: pageNum,
-          })
         }
       }
 
-      console.log('문제 생성 완료:', questions.length)
+      // 문제 번호순 정렬
+      questions.sort((a, b) => a.number - b.number)
+      
+      console.log(`✅ 총 ${questions.length}개 문제 발견!`)
+      
+      if (questions.length === 0) {
+        setError('문제를 찾을 수 없습니다. PDF 형식을 확인해주세요.')
+        setLoading(false)
+        return
+      }
 
       const workbook: WorkbookData = {
         id: Date.now().toString(),
@@ -276,35 +332,6 @@ export default function PDFUpload({ onSave }: PDFUploadProps) {
             {pdfFile && !loading && (
               <p className="text-sm text-gray mt-1">✓ PDF 파일이 업로드되었습니다</p>
             )}
-          </div>
-
-          <div className="mb-4">
-            <label className="label">문제 개수</label>
-            <input
-              type="number"
-              className="input"
-              placeholder="30"
-              value={questionCount}
-              onChange={(e) => setQuestionCount(Number(e.target.value) || 30)}
-              min="1"
-              max="200"
-              disabled={loading}
-            />
-            <p className="text-sm text-gray mt-1">총 몇 문제인지 입력하세요</p>
-          </div>
-
-          <div className="mb-4">
-            <label className="label">문제 시작 페이지</label>
-            <input
-              type="number"
-              className="input"
-              placeholder="2"
-              value={startPage}
-              onChange={(e) => setStartPage(Number(e.target.value) || 2)}
-              min="1"
-              disabled={loading}
-            />
-            <p className="text-sm text-gray mt-1">표지를 건너뛰고 실제 문제가 시작되는 페이지 번호</p>
           </div>
 
           <div className="mb-4">
