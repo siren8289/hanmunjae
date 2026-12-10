@@ -1,0 +1,1 @@
+{"root":["./src/App.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/components/Home.tsx","./src/components/PDFUpload.tsx","./src/components/Practice.tsx","./src/components/QuestionList.tsx","./src/components/Review.tsx","./src/lib/db.ts","./src/lib/supabase.ts","./src/types/index.ts"],"version":"5.6.3"}
