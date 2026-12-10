@@ -1,16 +1,19 @@
 import { supabase, isSupabaseEnabled } from './supabase'
 import { WorkbookData } from '../types'
+import { 
+  getStoredWorkbooks, 
+  saveStoredWorkbook, 
+  deleteStoredWorkbook,
+  migrateFromLocalStorage 
+} from './storage'
 
-const STORAGE_KEY = 'hanmunjae_workbooks'
-
-// LocalStorage 함수들
-function getLocalWorkbooks(): WorkbookData[] {
-  const stored = localStorage.getItem(STORAGE_KEY)
-  return stored ? JSON.parse(stored) : []
+// IndexedDB 함수들 (LocalStorage 대체)
+async function getLocalWorkbooks(): Promise<WorkbookData[]> {
+  return await getStoredWorkbooks()
 }
 
-function saveLocalWorkbooks(workbooks: WorkbookData[]): void {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(workbooks))
+async function saveLocalWorkbook(workbook: WorkbookData): Promise<void> {
+  await saveStoredWorkbook(workbook)
 }
 
 // Supabase 함수들
@@ -118,10 +121,13 @@ async function saveSupabaseWorkbook(workbook: WorkbookData): Promise<void> {
 
 // 통합 API
 export async function getAllWorkbooks(): Promise<WorkbookData[]> {
+  // LocalStorage에서 IndexedDB로 자동 마이그레이션
+  await migrateFromLocalStorage()
+  
   if (isSupabaseEnabled) {
     return await getSupabaseWorkbooks()
   } else {
-    return getLocalWorkbooks()
+    return await getLocalWorkbooks()
   }
 }
 
@@ -130,21 +136,14 @@ export async function saveWorkbook(workbook: WorkbookData): Promise<void> {
     if (isSupabaseEnabled) {
       await saveSupabaseWorkbook(workbook)
     } else {
-      const workbooks = getLocalWorkbooks()
-      const index = workbooks.findIndex((w) => w.id === workbook.id)
-      if (index >= 0) {
-        workbooks[index] = workbook
-      } else {
-        workbooks.push(workbook)
-      }
-      saveLocalWorkbooks(workbooks)
+      await saveLocalWorkbook(workbook)
     }
   } catch (error) {
     console.error('saveWorkbook error:', error)
     
-    // localStorage 용량 초과 체크
+    // 용량 초과 체크
     if (error instanceof Error && error.name === 'QuotaExceededError') {
-      throw new Error('저장 공간이 부족합니다. 브라우저 데이터를 정리하거나 더 작은 파일을 사용해주세요.')
+      throw new Error('저장 공간이 부족합니다. 브라우저 데이터를 정리해주세요.')
     }
     
     throw error
@@ -159,8 +158,6 @@ export async function deleteWorkbook(id: string): Promise<void> {
       throw error
     }
   } else {
-    const workbooks = getLocalWorkbooks()
-    const filtered = workbooks.filter((w) => w.id !== id)
-    saveLocalWorkbooks(filtered)
+    await deleteStoredWorkbook(id)
   }
 }
