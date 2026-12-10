@@ -25,6 +25,8 @@ CREATE TABLE IF NOT EXISTS questions (
   page_end INTEGER NOT NULL,
   y_start INTEGER,
   y_end INTEGER,
+  question_text TEXT,
+  options JSONB,
   answer TEXT,
   user_answer TEXT,
   correct BOOLEAN,
@@ -33,6 +35,10 @@ CREATE TABLE IF NOT EXISTS questions (
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- 기존 설치에 문제/선지 추출 필드 추가
+ALTER TABLE questions ADD COLUMN IF NOT EXISTS question_text TEXT;
+ALTER TABLE questions ADD COLUMN IF NOT EXISTS options JSONB;
 
 -- 인덱스
 CREATE INDEX IF NOT EXISTS idx_workbooks_user_id ON workbooks(user_id);

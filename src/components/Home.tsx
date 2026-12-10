@@ -44,15 +44,14 @@ export default function Home({ workbooks, onDelete }: HomeProps) {
             </Link>
           </div>
         ) : (
-          <div className="grid gap-2">
+          <div className="workbook-grid">
             {workbooks.map(workbook => (
-              <div key={workbook.id} style={{ position: 'relative' }}>
+              <article key={workbook.id} className="workbook-card-wrap">
                 <Link
                   to={`/workbook/${workbook.id}`}
-                  className="card"
-                  style={{ textDecoration: 'none', color: 'inherit' }}
+                  className="card workbook-card"
                 >
-                  <div className="flex justify-between items-center mb-2">
+                  <div className="workbook-card-heading">
                     <h3 className="font-bold text-lg">{workbook.name}</h3>
                     <span className="badge badge-primary">
                       {workbook.type === 'toeic-lc' ? 'LC' : workbook.type.toUpperCase()}
@@ -80,32 +79,17 @@ export default function Home({ workbooks, onDelete }: HomeProps) {
                   </div>
                 </Link>
                 <button
+                  type="button"
                   onClick={(e) => {
                     e.preventDefault()
                     handleDelete(workbook.id, workbook.name)
                   }}
-                  style={{
-                    position: 'absolute',
-                    top: '0.5rem',
-                    right: '0.5rem',
-                    background: '#ef4444',
-                    color: 'white',
-                    border: 'none',
-                    borderRadius: '50%',
-                    width: '28px',
-                    height: '28px',
-                    fontSize: '18px',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontWeight: 'bold'
-                  }}
-                  title="삭제"
+                  className="workbook-delete"
+                  aria-label={`${workbook.name} 문제집 삭제`}
                 >
                   ×
                 </button>
-              </div>
+              </article>
             ))}
           </div>
         )}
