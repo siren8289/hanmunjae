@@ -27,6 +27,21 @@
 npm install
 ```
 
+### 환경변수 설정
+
+`.env` 파일을 생성하고 Supabase 정보를 입력하세요:
+
+```env
+VITE_SUPABASE_URL=your-supabase-url
+VITE_SUPABASE_ANON_KEY=your-supabase-anon-key
+```
+
+> 환경변수가 없으면 LocalStorage만 사용합니다.
+
+### Supabase 테이블 생성
+
+`supabase-schema.sql` 파일의 내용을 Supabase SQL Editor에서 실행하세요.
+
 ### 개발 서버 실행
 
 ```bash
