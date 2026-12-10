@@ -1,5 +1,5 @@
 import { supabase, isSupabaseEnabled } from './supabase'
-import { WorkbookData, Question } from '../types'
+import { WorkbookData } from '../types'
 
 const STORAGE_KEY = 'hanmunjae_workbooks'
 
@@ -27,12 +27,14 @@ async function getSupabaseWorkbooks(): Promise<WorkbookData[]> {
     return []
   }
 
-  if (!workbooks) return []
+  if (!workbooks || !supabase) return []
+
+  const sb = supabase // TypeScript null check를 위한 로컬 변수
 
   // 각 문제집의 문제들을 가져오기
   const workbooksWithQuestions = await Promise.all(
     workbooks.map(async (wb) => {
-      const { data: questions } = await supabase
+      const { data: questions } = await sb
         .from('questions')
         .select('*')
         .eq('workbook_id', wb.id)

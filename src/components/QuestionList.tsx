@@ -7,7 +7,7 @@ interface QuestionListProps {
   onUpdate: (id: string, workbook: WorkbookData) => void
 }
 
-export default function QuestionList({ workbooks, onUpdate }: QuestionListProps) {
+export default function QuestionList({ workbooks }: QuestionListProps) {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const [workbook, setWorkbook] = useState<WorkbookData | null>(null)

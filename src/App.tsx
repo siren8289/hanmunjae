@@ -37,7 +37,7 @@ function App() {
     }
   }
 
-  const updateWorkbook = async (id: string, workbook: WorkbookData) => {
+  const updateWorkbook = async (_id: string, workbook: WorkbookData) => {
     try {
       await saveWorkbookToDB(workbook)
       await loadWorkbooks()
